@@ -69,7 +69,7 @@ dialog h2{font-size:22px;margin-bottom:14px}dialog label{font-weight:500;display
 <div id="note" role="status" hidden><div class="w"></div></div>
 <main class="w" id="app"><p class="mute">기록을 불러오는 중입니다.</p></main>
 <div class="bar" id="bar" hidden><div class="w"><span id="st" class="mute" role="status"></span><button id="bcopy">글 복사</button><button id="bpdf">PDF</button><button id="bdone" class="go">완료</button></div></div>
-<dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
+<dialog id="dlg"></dialog><dialog id="view" style="width:min(760px,calc(100vw - 16px));padding:14px"></dialog><div id="toast" role="status" hidden></div>
 <script>
 {
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -262,11 +262,13 @@ async function pdf(list,name,cv){const nm=r=>typeof name==='string'?name:name(r)
   imgs.forEach((b,i)=>{const n=3+i*3,s='q 595 0 0 842 0 0 cm /I Do Q';obj(n,()=>put(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I ${n+1} 0 R>>>>/Contents ${n+2} 0 R>>`));
     obj(n+1,()=>{put(`<</Type/XObject/Subtype/Image/Width 1654/Height 2340/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${b.length}>>stream\n`);put(b);put('\nendstream')});obj(n+2,()=>put(`<</Length ${s.length}>>stream\n${s}\nendstream`))});
   const x=len;put(`xref\n0 ${off.length}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer<</Size ${off.length}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
-  return new Blob(parts,{type:'application/pdf'})}
-async function save(filename,make){
-  if(!dl){toast('이 화면에서는 파일을 받을 수 없습니다. 브라우저에서 claude.ai로 열어 주세요.');return}
-  toast('파일을 만드는 중입니다');try{await dl.save({filename:filename.replace(/[^\p{L}\p{N} ._-]/gu,''),data:await make()});toast('파일을 저장했습니다');return true}
-  catch(e){toast(e?.code==='declined'?'저장을 취소했습니다':e?.code==='host_unavailable'?'이 앱에서는 파일을 받을 수 없습니다. 브라우저에서 claude.ai로 열어 주세요.':'파일을 저장하지 못했습니다. 다시 눌러 주세요.')}}
+  const o=new Blob(parts,{type:'application/pdf'});o.pages=imgs.map(b=>new Blob([b],{type:'image/jpeg'}));return o}
+async function save(filename,make){filename=filename.replace(/[^\p{L}\p{N} ._-]/gu,'');toast('파일을 만드는 중입니다');let data;
+  try{data=await make()}catch{toast('파일을 만들지 못했습니다. 다시 눌러 주세요.');return}
+  try{dl??=window.claude?await Promise.race([window.claude.use('downloads'),new Promise(r=>setTimeout(()=>r(null),4000))]):self===top?localDl:null}catch{}
+  if(dl)try{await dl.save({filename,data});toast('파일을 저장했습니다');return true}catch(e){if(e?.code==='declined'){toast('저장을 취소했습니다');return}if(e?.code==='rate_limited'){toast('저장 창이 이미 열려 있습니다. 잠시 뒤 다시 눌러 주세요.');return}}
+  if(data.pages)show(data.pages);else toast('이 화면에서는 이 파일을 받을 수 없습니다. PDF로 확인해 주세요.')}
+function show(P){const v=$('#view'),U=P.map(b=>URL.createObjectURL(b));$('#toast').hidden=true;v.innerHTML=`<div class="row sp" style="position:sticky;top:-14px;background:var(--bg);margin:0;padding:6px 0;z-index:1"><b>PDF ${U.length}쪽</b><button class="go" id="vx">닫기</button></div><p class="mute" style="margin:4px 0 12px">이 화면에서는 파일을 바로 받을 수 없어 내용을 보여드립니다. 휴대폰은 그림을 길게 누르고, 컴퓨터는 오른쪽 버튼을 눌러 저장하세요.</p>`+U.map((u,i)=>`<img src="${u}" alt="${i+1}쪽" style="display:block;width:100%;border:1px solid var(--soft);margin-bottom:10px;-webkit-touch-callout:default">`).join('');v.onclose=()=>{U.forEach(u=>URL.revokeObjectURL(u));v.innerHTML=''};v.showModal();$('#vx').onclick=()=>v.close()}
 function csv(p){const C=[['date','날짜'],['sys','수축기'],['dia','이완기'],['pulse','맥박수'],['temp','체온'],['spo2','산소포화도'],['sugar','혈당'],['sugarT','혈당 시점'],['pain','통증 NRS'],['painNote','통증 내용'],...TXT,...MED,['cog','인지 기능'],['cogNote','인지 기타'],['mood','정서 상태'],['moodNote','정서 기타'],['cc','주호소'],...ALL,['soreSite','욕창 위치'],['soreSize','욕창 크기'],['soreStage','욕창 단계'],['wound','상처 상태'],['note2','비고']];
   const q=v=>{v=v===true?'O':v===false||v==null?'':String(v);if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};return'\ufeff'+[C.map(c=>q(c[1])),...[...recs[p.id]].reverse().map(r=>C.map(c=>q(r[c[0]])))].map(r=>r.join(',')).join('\r\n')}
 
@@ -303,7 +305,7 @@ function sendForm(){pf=null;flush();const n=new Date(),mon=new Date(n);mon.setDa
     const fn=`간호기록 ${nm} ${cv.from}_${cv.to}.pdf`,fo=new File([file],fn,{type:'application/pdf'});let can=false;try{can=local&&!!navigator.canShare?.({files:[fo]})}catch{}
     $('#sm').hidden=true;$('#ready').hidden=false;$('#ready').innerHTML=`<b>PDF가 준비됐습니다</b> <span class="mute">기록 ${list.length}건, 표지 포함</span><div class="row">${can?'<button class="go" id="sh">카톡·메일로 보내기</button>':''}<button id="sv" ${can?'':'class="go"'}>파일로 저장</button></div>${can?'':'<p class="mute" style="margin:8px 0 0">저장한 파일을 카톡이나 메일에 첨부해 보내세요.</p>'}`;$('#ready').scrollIntoView({block:'nearest'});
     if(can)$('#sh').onclick=()=>navigator.share({files:[fo],title:fn}).catch(e=>{if(e.name!=='AbortError')toast('보내기 창을 열지 못했습니다. 파일로 저장해 첨부해 주세요.')});
-    $('#sv').onclick=()=>save(fn,async()=>fo)}}
+    $('#sv').onclick=()=>save(fn,async()=>Object.assign(fo,{pages:file.pages}))}}
 /* 설정, 백업 */
 function setForm(first){pf=null;dlg.innerHTML=`<h2>${first?'처음 오셨네요':'설정'}</h2>${first&&iosTip?`<p class="memo">${iosTip}</p>`:''}<label for="mn">간호사 이름</label><input id="mn" value="${E(me.name)}" autocomplete="name"><p class="mute">보내는 PDF와 기록지 아래에 적힙니다.</p><div class="row"><button class="go" id="ms">저장</button>${first?'':'<button id="mc">닫기</button>'}</div>
   <label style="margin-top:26px">백업과 기기 옮기기</label><p class="mute" style="margin:4px 0 0">${local?'기록은 이 기기의 이 브라우저에만 있습니다. 백업 파일을 다른 기기에서 불러오면 합쳐집니다.':'기록은 로그인한 계정에 저장됩니다. 백업 파일로 따로 보관할 수 있습니다.'}${me.backup?` 마지막 백업 ${E(kd(me.backup))}`:''}</p><div class="row" style="margin-top:10px">${first?'':'<button id="mb">백업 파일 저장</button>'}<button id="mr">백업 불러오기</button><input type="file" id="mf" accept=".json,application/json" hidden></div>`;if(!dlg.open)dlg.showModal();
