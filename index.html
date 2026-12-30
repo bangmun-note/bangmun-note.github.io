@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>방문간호 기록장</title>
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1c3fc4">
+<meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="간호기록장">
+<meta name="claude:search" content="방문간호 대상자별로 일일 간호 기록지를 휴대폰에서 작성하고 보관하는 기록장. 대상자를 고르고 활력징후, 투약, 주호소, 간호 처치를 눌러 기록하면 자동 저장된다. 지난 기록과 추이를 보고 원래 기록지 양식의 PDF나 CSV로 내려받는다. 간호사가 기간과 대상자를 골라 표지 요약이 붙은 PDF 하나로 팀장에게 보내고, 백업 파일로 옮길 수 있다. 흰 종이 양식에 파란 볼펜 색. 간호일지, 방문간호 차트, nursing visit log.">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14151c);--ink:light-dark(#17181d,#eceaf0);--mute:light-dark(#5c5e69,#a5a6b4);--line:light-dark(#17181d,#6d6f80);--soft:light-dark(#d3d4da,#363846);--head:light-dark(#f0f0f0,#23252f);--pen:light-dark(#1c3fc4,#9db3ff);--band:light-dark(#1c3fc4,#1b2c7d);--on:light-dark(#1c3fc4,#3d5be0);--red:light-dark(#c3241d,#ff8e85)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Apple SD Gothic Neo",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3{font-family:"Gowun Batang",serif;margin:0;line-height:1.2}
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:6px 14px;cursor:pointer}
+button.go{background:var(--on);border-color:var(--on);color:#fff;font-weight:600}
+button.txt{border:0;background:none;color:var(--pen);padding:6px 8px}
+button.bad{color:var(--red);border-color:var(--red)}
+:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+.w{max-width:1120px;margin:auto;padding-inline:16px}
+.mute{color:var(--mute);font-size:14px}[hidden]{display:none!important}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.band{background:var(--band);color:#fff;padding-block:22px}.band h1{font-size:32px}.band p{margin:4px 0 0}
+.band button{background:none;color:#fff;border-color:#ffffff90}.band button.txt{color:#fff;margin-left:-8px}
+#note{background:var(--head);padding-block:10px;font-size:14px}
+main{padding-block:18px 110px}
+.pts{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}.pt{border:1px solid var(--line);padding:16px;display:grid;gap:12px;align-content:space-between}
+@media(min-width:900px){.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}.cols>.stick{position:sticky;top:18px}.cols .mon:first-child{margin-top:0}.bar #st{text-align:right}}
+.pick{max-height:34dvh;overflow:auto;border:1px solid var(--soft);padding:2px 12px}#ready{border:1px solid var(--line);background:var(--head);padding:14px;margin-top:18px}#ready .row{margin-top:10px}#note a{color:var(--pen);font-weight:600}
+.pt h2{font-size:23px}.pt .open{all:unset;cursor:pointer;display:block}.pt .open:focus-visible{outline:3px solid var(--pen)}
+.tag{background:var(--on);color:#fff;border-radius:3px;font-size:13px;padding:2px 8px;font-family:"IBM Plex Sans KR",sans-serif;font-weight:500;vertical-align:4px;margin-left:6px}
+.pen{color:var(--pen);font-weight:500}
+.empty{border:1px dashed var(--line);padding:32px 20px;text-align:center}
+.memo{border:1px solid var(--soft);padding:12px 14px;white-space:pre-wrap;margin-bottom:18px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{padding:6px 12px}
+.seg button[aria-pressed=true],.nrs button[aria-pressed=true]{background:var(--on);border-color:var(--on);color:#fff}
+.mon{display:flex;justify-content:space-between;align-items:center;background:var(--head);border:1px solid var(--line);padding:4px 6px 4px 14px;margin-top:20px}.mon h3{font-size:18px}
+.rec{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;width:100%;text-align:left;border-radius:0;border-top:0;padding:12px 14px;align-items:start}
+.rec b{font:700 18px/1.3 "Gowun Batang",serif}.rec span{display:block}
+#chart svg{display:block;width:100%;height:170px}#chart text{font-size:13px;fill:var(--mute)}
+/* 기록지 */
+.sheet{border:1px solid var(--line);margin-bottom:22px}.sheet>h2{background:var(--head);font-size:19px;padding:11px 14px}
+.f{border-top:1px solid var(--line);padding:12px 14px}.f>h3{font-size:16px;margin-bottom:8px}
+.vt{display:grid;grid-template-columns:92px minmax(0,1fr);gap:4px 10px;align-items:center;padding-block:7px;border-top:1px dotted var(--line)}.vt:first-of-type{border-top:0}
+.vt label,.vt .l{font-weight:500}.vt .in{display:flex;align-items:center;gap:6px}.vt small{grid-column:2;color:var(--mute);font-size:13px}.vt small.warn{color:var(--red)}
+input,textarea,select{width:100%;min-height:44px;border:0;border-bottom:1.5px solid var(--soft);background:transparent;border-radius:0;padding:6px 4px;font-size:17px;color:var(--pen);font-weight:500}
+input:focus,textarea:focus,select:focus{border-color:var(--pen);outline:0;background:var(--head)}
+select option{color:#17181d;background:#fff}
+textarea{field-sizing:content;min-height:120px;resize:vertical;border:1.5px solid var(--soft);padding:10px;line-height:1.55;display:block}
+.in input{text-align:right}.in i{font-style:normal;color:var(--mute);font-size:14px;flex:none;width:52px}.in b{flex:none;color:var(--mute)}
+.nrs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.nrs button{padding:0}
+.ck{display:flex;gap:12px;align-items:center;min-height:48px;cursor:pointer}
+.ck input{appearance:none;flex:none;width:26px;height:26px;min-height:0;border:1.5px solid var(--line);border-radius:3px;padding:0;margin:0;background:var(--bg)}
+.ck input:checked{background:var(--on) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10.5l4 4 8-9' fill='none' stroke='white' stroke-width='2.6'/%3E%3C/svg%3E") center/80%;border-color:var(--on)}
+.ck:has(:checked){color:var(--pen);font-weight:500}.ck input:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+.sub{padding:0 0 10px 38px;display:grid;gap:6px}
+.bar{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 max(10px,env(safe-area-inset-bottom));z-index:3}
+.bar .w{display:flex;gap:8px;align-items:center}.bar #st{flex:1;font-size:14px;line-height:1.3}
+dialog{border:1px solid var(--line);background:var(--bg);color:var(--ink);width:min(480px,calc(100vw - 24px));max-height:88dvh;overflow:auto;padding:20px;border-radius:4px}dialog::backdrop{background:#0009}
+dialog h2{font-size:22px;margin-bottom:14px}dialog label{font-weight:500;display:block;margin-top:14px}dialog .row{margin-top:20px}dialog .ck{display:flex;margin:0}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.days button{padding:0}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:4px;z-index:9;width:max-content;max-width:calc(100vw - 32px);font-size:15px}
+</style>
+<header class="band"><div class="w" id="hd"><h1>방문간호 기록장</h1></div></header>
+<div id="note" role="status" hidden><div class="w"></div></div>
+<main class="w" id="app"><p class="mute">기록을 불러오는 중입니다.</p></main>
+<div class="bar" id="bar" hidden><div class="w"><span id="st" class="mute" role="status"></span><button id="bcopy">글 복사</button><button id="bpdf">PDF</button><button id="bdone" class="go">완료</button></div></div>
+<dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
+<script>
+{
+const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const DAYS='일월화수목금토',p2=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const dt=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-1,c)};
+const kd=s=>{const d=dt(s);return `${d.getMonth()+1}/${d.getDate()} (${DAYS[d.getDay()]})`};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+/* 기록지 항목 */
+const VIT=[['pulse','맥박수','회/분',30,200],['temp','체온','℃',33,42],['spo2','산소포화도','%',60,100],['sugar','혈당','mg/dl',20,600]];
+const TXT=[['sleep','수면',['양호','자주 깸','잠들기 어려움','낮잠 많음']],['nutri','영양 (식욕·체중 변화)',['식욕 양호','식욕 저하','체중 변화 없음']],['excre','배변 / 배뇨',['배변 양호','변비','설사','배뇨 양호','야간뇨']]];
+const MED=[['m1','투약 이행 확인'],['m2','약물 부작용 모니터링'],['m3','변경 추가 약물 점검']];
+const CARE=[
+ ['통증 관리',[['c1','통증 평가'],['c2','이완 요법과 마사지'],['c3','온냉 요법']]],
+ ['순환, 근골격계 관리',[['c4','근막 이완 및 혈전 예방 스트레칭, 자율신경계 강화 (아로마테라피)'],['c5','관절 가동범위 운동'],['c6','근력 강화 운동'],['c7','보행 도움'],['c8','위장관 이완 요법'],['c9','림프 요법']]],
+ ['욕창 관리',[['c10','욕창 예방 활동 (마사지 및 환기)'],['c11','욕창 간호']]],
+ ['처치 관리',[['c12','상처 소독'],['c13','카테터 관리 및 소독'],['c14','구강 간호'],['c15','눈, 코, 귀 간호'],['c16','회음부 간호']]]];
+const ALL=CARE.flatMap(c=>c[1]);
+const MET=[['sys','혈압'],['pulse','맥박'],['temp','체온'],['spo2','산소포화도'],['sugar','혈당'],['pain','통증']];
+
+let me={},local=false,db=null,dl=null,pts=[],ptsOk=false,recs={},recOk={},subs={},cur=null,metric='sys',showEnd=false,failed=false;
+const fresh=new Set();
+
+/* 저장: 문서마다 한 번에 하나씩, 전송 전 내용은 이 기기에 임시 보관 */
+const pend={},busy={},timer={},LS={set(k,v){try{localStorage.setItem('vn:'+k,JSON.stringify(v))}catch{}},get(k){try{return JSON.parse(localStorage.getItem('vn:'+k))}catch{return null}},del(k){try{localStorage.removeItem('vn:'+k)}catch{}}};
+function queue(path,data,wait=700){data=JSON.parse(JSON.stringify(data));pend[path]=data;LS.set(path,data);st('저장 중');clearTimeout(timer[path]);timer[path]=setTimeout(()=>run(path),wait)}
+async function run(path){
+  if(busy[path]||!pend[path])return;if(!db){st('연결되면 저장합니다');return}
+  busy[path]=true;const slow=setTimeout(()=>st('연결을 기다리는 중 (이 폰에 임시 보관됨)',1),6000);
+  while(pend[path]){const d=pend[path];delete pend[path];
+    try{await db.doc(path).set(d);failed=false;if(!pend[path]){LS.del(path);st('저장됨')}}
+    catch(e){pend[path]??=d;failed=true;st(e?.code==='quota_exceeded'?'저장 공간이 가득 찼습니다':'저장 못 함. 곧 다시 시도합니다',1);clearTimeout(timer[path]);timer[path]=setTimeout(()=>run(path),8000);break}}
+  clearTimeout(slow);busy[path]=false}
+const flush=()=>Object.keys(pend).forEach(run);
+addEventListener('online',flush);addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>document.hidden&&flush());
+async function drop(path){clearTimeout(timer[path]);delete pend[path];while(busy[path])await new Promise(r=>setTimeout(r,100));LS.del(path);await db.doc(path).delete()}
+function st(t,bad){const e=$('#st');e.textContent=t;e.style.color=bad?'var(--red)':''}
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3200)}
+let iosTip='';function note(t){t=t||iosTip;$('#note').hidden=!t;$('#note div').textContent=t||''}
+
+/* 화면 이동 */
+const go=h=>{if(location.hash.slice(1)===h)route();else location.hash=h};
+function route(){flush();const[k,pid,rid]=location.hash.slice(1).split('-');const p=pts.find(x=>x.id===pid);
+  $('#bar').hidden=true;cur=null;
+  if(k==='r'&&pid&&rid)openRec(pid,rid);else if(k==='p'&&pid)(p||!ptsOk)?patient(p):go('');else home();
+  scrollTo(0,0)}
+function refresh(){const k=location.hash.slice(1).split('-');if(k[0]==='r'){if(!cur||!cur.touched)openRec(k[1],k[2])}else if(k[0]==='p'){const p=pts.find(x=>x.id===k[1]);if(p)patient(p);else if(ptsOk)go('')}else home()}
+const wait='<p class="mute">기록을 불러오는 중입니다.</p>';
+
+function sched(p){return[(p.days||[]).map(d=>DAYS[d]).join('·'),p.time,p.memo].filter(Boolean).join(' ')}
+function brief(r){const a=[];if(r.sys||r.dia)a.push(`${r.sys||'?'}/${r.dia||'?'}`);if(r.pulse)a.push('맥박 '+r.pulse);if(r.temp)a.push(r.temp+'℃');if(r.spo2)a.push('SpO₂ '+r.spo2+'%');if(r.sugar)a.push('혈당 '+r.sugar);if(r.pain!==''&&r.pain!=null)a.push('통증 '+r.pain);return a.join(' · ')}
+
+function home(){
+  const d=new Date(),w=d.getDay();
+  $('#hd').innerHTML=`<div class="row sp"><h1>방문간호 기록장</h1><button data-a="set">설정</button></div><p>${d.getMonth()+1}월 ${d.getDate()}일 ${DAYS[w]}요일${me.name?' · '+E(me.name)+' 간호사':''}</p>`;
+  if(!ptsOk&&!pts.length){$('#app').innerHTML=wait;return}
+  const on=p=>(p.days||[]).includes(w),act=pts.filter(p=>!p.ended).sort((a,b)=>on(b)-on(a)||(a.time||'99').localeCompare(b.time||'99')||a.name.localeCompare(b.name)),end=pts.filter(p=>p.ended);
+  const card=p=>{const l=(recs[p.id]||[])[0],t=(recs[p.id]||[]).find(r=>r.date===today());
+    return `<section class="pt"><button class="open" data-a="pt" data-id="${E(p.id)}"><h2>${E(p.name)}${on(p)&&!p.ended?'<span class="tag">오늘</span>':''}</h2><span class="mute">${E(sched(p))||'방문 일정 없음'}</span><br>${l?`<span class="mute">최근 ${E(kd(l.date))}</span> <span class="pen">${E(brief(l))}</span>`:`<span class="mute">${recOk[p.id]?'아직 기록이 없습니다':''}</span>`}</button>
+    ${p.ended?'':`<div class="row"><button class="go" style="flex:1" data-a="new" data-id="${E(p.id)}">${t?'오늘 기록 이어 쓰기':'오늘 기록 쓰기'}</button><button data-a="pt" data-id="${E(p.id)}">지난 기록</button></div>`}</section>`};
+  $('#app').innerHTML=(act.length?`<div class="pts">${act.map(card).join('')}</div>`:`<div class="empty"><h2>대상자를 먼저 추가하세요</h2><p>추가한 분마다 기록이 따로 쌓입니다.</p></div>`)+
+   `<div class="row" style="margin-top:16px">${pts.some(p=>recs[p.id]?.length)?'<button class="go" data-a="send">팀장에게 보내기</button>':''}<button data-a="add" ${act.length?'':'class="go"'}>대상자 추가</button>${end.length?`<button class="txt" data-a="end">방문 종료 ${end.length}명 ${showEnd?'접기':'보기'}</button>`:''}</div>`+
+   (showEnd&&end.length?`<div class="pts" style="margin-top:16px">${end.map(card).join('')}</div>`:'')}
+
+function patient(p){
+  $('#hd').innerHTML=`<button class="txt" data-a="home">‹ 대상자 목록</button><div class="row sp"><h1>${E(p?.name||'')}</h1>${p?`<button data-a="edit" data-id="${E(p.id)}">정보 수정</button>`:''}</div><p>${E(p?sched(p):'')}</p>`;
+  if(!p){$('#app').innerHTML=wait;return}
+  const L=recs[p.id]||[];let h='<div class="cols"><div class="stick">'+(p.info?`<div class="memo">${E(p.info)}</div>`:'');
+  h+=`<button class="go" style="width:100%;margin-bottom:20px" data-a="new" data-id="${E(p.id)}">${L.some(r=>r.date===today())?'오늘 기록 이어 쓰기':'오늘 기록 쓰기'}</button>`;
+  if(L.length){h+=`<div class="seg" role="group" aria-label="추이 항목">${MET.map(m=>`<button data-a="met" data-id="${m[0]}" aria-pressed="${metric===m[0]}">${m[1]}</button>`).join('')}</div><div id="chart"></div></div><div>`;
+    const g={};L.forEach(r=>(g[r.date.slice(0,7)]??=[]).push(r));
+    for(const m in g){const[y,mm]=m.split('-');h+=`<div class="mon"><h3>${+y}년 ${+mm}월 ${g[m].length}회</h3><button class="txt" data-a="mpdf" data-id="${E(m)}">PDF 받기</button></div>`+g[m].map(r=>`<button class="rec" data-a="rec" data-id="${E(r.id)}"><b>${dt(r.date).getDate()}일 ${DAYS[dt(r.date).getDay()]}</b><span><span class="pen">${E(brief(r))||'활력징후 없음'}</span>${r.cc?`<span class="mute">${E(r.cc.length>60?r.cc.slice(0,60)+'…':r.cc)}</span>`:''}</span></button>`).join('')}
+    h+=`<div class="row" style="margin-top:20px"><button data-a="csv">전체 기록 CSV로 받기</button></div></div></div>`}
+  else h+='</div></div>'+(recOk[p.id]?`<div class="empty">아직 기록이 없습니다.</div>`:wait);
+  $('#app').innerHTML=h;chart(L)}
+
+function chart(L){const el=$('#chart');if(!el)return;
+  const D=L.filter(r=>r[metric]!==''&&r[metric]!=null&&!isNaN(+r[metric])).slice(0,14).reverse();
+  if(D.length<2){el.innerHTML=`<p class="mute">이 항목이 두 번 이상 기록되면 추이가 보입니다.</p>`;return}
+  const W=el.clientWidth||340,H=170,keys=metric==='sys'?['sys','dia']:[metric],V=D.flatMap(r=>keys.map(k=>+r[k]).filter(Boolean).concat(metric==='pain'?[+r.pain]:[]));
+  let lo=Math.min(...V),hi=Math.max(...V);if(hi===lo){hi+=1;lo-=1}
+  const x=i=>24+i*(W-60)/(D.length-1),y=v=>H-44-(v-lo)/(hi-lo)*(H-78);
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="최근 ${D.length}회 추이">`+keys.map(k=>{const P=D.map((r,i)=>[x(i),y(+r[k]),r[k]]).filter(a=>a[2]!==''&&a[2]!=null);if(!P.length)return'';const z=P.at(-1),a=P[0];
+    return `<polyline points="${P.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}" fill="none" stroke="var(--pen)" stroke-width="2"/>`+P.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="var(--pen)"/>`).join('')+`<text x="${a[0]}" y="${a[1]-9}" text-anchor="middle">${E(a[2])}</text><text x="${z[0]}" y="${z[1]-9}" text-anchor="middle" style="fill:var(--pen);font-weight:600">${E(z[2])}</text>`}).join('')+
+   `<text x="4" y="${H-6}">${E(kd(D[0].date))}</text><text x="${W-4}" y="${H-6}" text-anchor="end">${E(kd(D.at(-1).date))}</text></svg>`}
+
+/* 기록 작성 */
+function openRec(pid,rid){
+  const p=pts.find(x=>x.id===pid),path=`patients/${pid}/records/${rid}`,saved=(recs[pid]||[]).find(r=>r.id===rid),d=pend[path]||LS.get(path)||saved;
+  $('#hd').innerHTML=`<button class="txt" data-a="back">‹ ${E(p?.name||'목록')}</button><h1 style="font-size:28px">일일 간호 기록지</h1>`;
+  if(!d&&!fresh.has(rid)){$('#app').innerHTML=recOk[pid]?'<div class="empty">기록을 찾을 수 없습니다.</div>':wait;return}
+  const r=d?JSON.parse(JSON.stringify(d)):{date:today()};delete r.id;cur={pid,rid,path,r,isNew:!d,touched:false,dateSet:!!d};
+  const prev=(recs[pid]||[]).find(q=>q.id!==rid&&q.date<=r.date);cur.prev=prev;
+  const was=(k,u='')=>prev&&prev[k]!==''&&prev[k]!=null?`지난번 ${E(prev[k])}${u}`:'';
+  const seg=(k,o)=>`<div class="seg" role="group">${o.map(v=>`<button type="button" data-seg="${k}" data-v="${v}" aria-pressed="${r[k]===v}">${v}</button>`).join('')}</div>`;
+  const ck=([k,l])=>`<label class="ck"><input type="checkbox" id="${k}" ${r[k]?'checked':''}><span>${l}</span></label>`+(k==='c11'?`<div class="sub" data-for="c11" ${r.c11?'':'hidden'}><input id="soreSite" placeholder="위치" aria-label="욕창 위치" value="${E(r.soreSite)}"><input id="soreSize" placeholder="크기 (예: 2×3cm)" aria-label="욕창 크기" value="${E(r.soreSize)}"><select id="soreStage" aria-label="욕창 단계"><option value="">단계 선택</option>${['1단계','2단계','3단계','4단계','미분류','심부조직손상 의심'].map(s=>`<option ${r.soreStage===s?'selected':''}>${s}</option>`).join('')}</select></div>`:k==='c12'?`<div class="sub" data-for="c12" ${r.c12?'':'hidden'}><input id="wound" placeholder="상처 상태" aria-label="상처 상태" value="${E(r.wound)}"></div>`:'');
+  $('#app').innerHTML=`<div class="vt" style="border:0;margin-bottom:14px"><label for="date">날짜</label><input type="date" id="date" value="${E(r.date)}"></div>
+  <div class="cols"><section class="sheet"><h2>기초 건강 관리</h2><div class="f"><h3>기초 사정</h3>
+   <div class="vt"><span class="l">혈압</span><div class="in"><input id="sys" inputmode="numeric" maxlength="3" aria-label="수축기 혈압" value="${E(r.sys)}"><b>/</b><input id="dia" inputmode="numeric" maxlength="3" aria-label="이완기 혈압" value="${E(r.dia)}"><i>mmHg</i></div><small data-h="bp" data-was="${prev&&prev.sys?`지난번 ${E(prev.sys)}/${E(prev.dia)}`:''}"></small></div>
+   ${VIT.map(([k,l,u])=>`<div class="vt"><label for="${k}">${l}</label><div class="in"><input id="${k}" inputmode="decimal" maxlength="5" value="${E(r[k])}"><i>${u}</i></div><small data-h="${k}" data-was="${was(k)}"></small></div>`).join('')}
+   ${seg('sugarT',['공복','식후','간식 후'])}</div>
+   <div class="f"><h3>통증 (NRS)</h3><div class="nrs">${[...Array(11).keys()].map(n=>`<button type="button" data-seg="pain" data-v="${n}" aria-pressed="${String(r.pain??'')===String(n)}">${n}</button>`).join('')}</div><input id="painNote" placeholder="부위, 양상" aria-label="통증 부위와 양상" value="${E(r.painNote)}" style="margin-top:8px"><small class="mute">${was('pain','점')}</small></div>
+   ${TXT.map(([k,l,o])=>`<div class="f"><h3>${l}</h3><div class="seg">${o.map(v=>`<button type="button" data-put="${k}" data-v="${v}">${v}</button>`).join('')}</div><input id="${k}" aria-label="${l}" value="${E(r[k])}" placeholder="누르거나 직접 입력" style="margin-top:6px"><small class="mute">${was(k)}</small></div>`).join('')}
+   <div class="f"><h3>투약</h3>${MED.map(ck).join('')}</div>
+   <div class="f"><h3>정서 인지</h3>${[['cog','인지 기능'],['mood','정서 상태']].map(([k,l])=>`<div class="vt"><span class="l">${l}</span>${seg(k,['양호','기타'])}<input id="${k}Note" style="grid-column:1/-1" aria-label="${l} 기타 내용" placeholder="${l} 내용" value="${E(r[k+'Note'])}" ${r[k]==='기타'?'':'hidden'}></div>`).join('')}</div>
+   <div class="f"><h3>주호소</h3><textarea id="cc" aria-label="주호소">${E(r.cc)}</textarea></div></section>
+  <section class="sheet"><h2>간호 관리 및 처치, 교육</h2>
+   ${prev&&ALL.some(c=>prev[c[0]])?`<div class="f"><button type="button" id="copyPrev" style="width:100%">지난번(${E(kd(prev.date))}) 처치 체크 불러오기</button><small class="mute">불러온 뒤 오늘 하지 않은 것은 꼭 해제하세요.</small></div>`:''}
+   ${CARE.map(([t,o])=>`<div class="f"><h3>${t}</h3>${o.map(ck).join('')}</div>`).join('')}
+   <div class="f"><h3>비고</h3><textarea id="note2" aria-label="비고">${E(r.note2)}</textarea></div></section></div>
+  <button class="bad" data-a="delrec" id="delrec" ${cur.isNew?'hidden':''}>이 기록 삭제</button>`;
+  $('#bar').hidden=false;st(cur.isNew?'입력하면 자동 저장됩니다':pend[path]?'저장 중':'저장됨');hints()}
+
+function hints(){const r=cur.r,set=(k,bad)=>{const e=document.querySelector(`[data-h=${k}]`);e.className=bad?'warn':'';e.textContent=bad?'입력한 숫자를 다시 확인하세요':e.dataset.was};
+  const out=(v,a,b)=>v&&(isNaN(+v)||+v<a||+v>b);
+  set('bp',out(r.sys,60,260)||out(r.dia,30,160)||(r.sys&&r.dia&&+r.sys<=+r.dia));VIT.forEach(v=>set(v[0],out(r[v[0]],v[3],v[4])))}
+function edit(k,v){const c=cur;c.touched=true;if(k==='date'){if(!v)return;c.dateSet=true}else if(!c.dateSet){c.dateSet=true;if(c.isNew&&c.r.date!==today()){c.r.date=today();$('#date').value=c.r.date}}
+  c.r[k]=v;c.r.updated=Date.now();if(me.name)c.r.nurse=me.name;c.isNew=false;$('#delrec').hidden=false;queue(c.path,c.r)}
+$('#app').addEventListener('input',e=>{if(!cur||!e.target.id)return;const t=e.target,k=t.id;
+  if(t.type==='checkbox'){edit(k,t.checked);const s=document.querySelector(`[data-for=${k}]`);if(s)s.hidden=!t.checked;return}
+  let v=t.value;if(['sys','dia','pulse','temp','spo2','sugar'].includes(k)){v=v.replace(',','.').replace(/[^\d.]/g,'');if(v!==t.value)t.value=v}
+  edit(k,v);if(k==='sys'&&v.length===3&&e.inputType?.startsWith('insert')){adv=Date.now();$('#dia').focus()}});
+$('#app').addEventListener('change',e=>{if(cur&&['sys','dia','pulse','temp','spo2','sugar'].includes(e.target.id))hints()});
+
+let adv=0;$('#app').addEventListener('keydown',e=>{if(e.target.id==='dia'&&!e.target.value&&!e.shiftKey&&(e.key==='Enter'||e.key==='Tab')&&Date.now()-adv<2000){adv=0;e.preventDefault();return}if(e.key!=='Enter'||e.isComposing||e.target.tagName!=='INPUT'||e.target.type==='checkbox')return;e.preventDefault();const L=[...document.querySelectorAll('#app input:not([type=checkbox]),#app textarea')].filter(x=>x.offsetParent);L[L.indexOf(e.target)+1]?.focus()});
+/* 글로 복사 */
+function asText(r,name){const L=[`[일일 간호 기록] ${name} ${r.date}`],v=brief(r);if(v)L.push('V/S: '+v+(r.sugarT?` (${r.sugarT})`:''));if(r.painNote)L.push('통증: '+r.painNote);
+  TXT.forEach(t=>r[t[0]]&&L.push(`${t[1]}: ${r[t[0]]}`));const m=MED.filter(x=>r[x[0]]).map(x=>x[1]);if(m.length)L.push('투약: '+m.join(', '));
+  [['cog','인지 기능'],['mood','정서 상태']].forEach(([k,l])=>r[k]&&L.push(`${l}: ${r[k]==='기타'?(r[k+'Note']||'기타'):r[k]}`));if(r.cc)L.push('주호소: '+r.cc);
+  CARE.forEach(([t,o])=>{const a=o.filter(x=>r[x[0]]).map(([k,l])=>l+(k==='c11'?sore(r):k==='c12'&&r.wound?` (상태: ${r.wound})`:''));if(a.length)L.push(`${t}: ${a.join(', ')}`)});
+  if(r.note2)L.push('비고: '+r.note2);return L.join('\n')}
+const sore=r=>{const a=[r.soreSite&&'위치 '+r.soreSite,r.soreSize&&'크기 '+r.soreSize,r.soreStage].filter(Boolean);return a.length?` (${a.join(' / ')})`:''};
+
+/* 원본 양식 그대로 PDF (A4) */
+const F='"Gowun Batang","Noto Serif CJK KR",serif',PEN='#1c3fc4';
+function canvas(){const c=document.createElement('canvas');c.width=1654;c.height=2340;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1654,2340);g.scale(2,2);g.textBaseline='middle';return[c,g]}
+function wrap(g,s,w){const o=[];for(const para of String(s).split('\n')){let l='';for(const ch of para){if(g.measureText(l+ch).width>w&&l){o.push(l);l=ch}else l+=ch}o.push(l)}return o}
+function drawSheet(r,name){
+  const[c,g]=canvas(),more=[];
+  const t=(s,x,y,z=14,b=1,col='#111',al='left')=>{g.font=`${b?700:400} ${z}px ${F}`;g.fillStyle=col;g.textAlign=al;g.fillText(s,x,y)};
+  const ln=(x1,y1,x2,y2,w=1,dash=[])=>{g.strokeStyle='#111';g.lineWidth=w;g.setLineDash(dash);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([])};
+  const box=(on,x,y)=>{g.strokeStyle='#444';g.lineWidth=1;g.strokeRect(x,y-6,12,12);if(on){g.strokeStyle=PEN;g.lineWidth=2.2;g.beginPath();g.moveTo(x+1,y-1);g.lineTo(x+5,y+4);g.lineTo(x+14,y-8);g.stroke()}};
+  const pen=(s,x,y,w,h,label,z=14)=>{if(s===''||s==null)return;let L;for(;;z-=.5){g.font=`400 ${z}px ${F}`;L=wrap(g,s,w);if(L.length*z*1.3<=h||z<=8.5)break}const n=Math.max(1,Math.floor(h/(z*1.3)));if(L.length>n){more.push([label,String(s)]);L=L.slice(0,n);L[n-1]=L[n-1].slice(0,-6)+'… (뒷장)'}g.fillStyle=PEN;g.textAlign='left';const y0=h>60?y+z*.65:y+h/2-(L.length-1)*z*.65;L.forEach((l,i)=>g.fillText(l,x,y0+i*z*1.3))};
+  const one=(s,x,y,w,al='left',z=14)=>{if(s===''||s==null)return;s=String(s);do{g.font=`400 ${z}px ${F}`;z-=.5}while(g.measureText(s).width>w&&z>5);g.fillStyle=PEN;g.textAlign=al;g.fillText(s,x,y)};
+  t('일일 간호 기록지',67,76,20);ln(67,87,395,87);t('성함:',477,77,15);one(name,518,77,104);t('날짜:',631,77,15);one(r.date,671,77,74);ln(477,87,744,87);
+  // 기초 건강 관리
+  g.fillStyle='#f1f1f1';g.fillRect(50,115,699,36);t('기초 건강 관리',73,133,16);
+  [151,330,368,407].forEach(y=>ln(50,y,749,y));[186,222,258,291].forEach(y=>ln(177,y,749,y));
+  g.strokeStyle='#111';g.lineWidth=1.6;g.strokeRect(50,115,699,439);ln(177,151,177,554);ln(405,151,405,330);ln(278,151,278,330,1,[2,2]);
+  t('기초 사정',72,241);t('투약',72,350);t('정서 인지',72,388);t('주호소',72,481);
+  const Y=[169,204,240,275,311];[['혈압','mmHg',r.sys||r.dia?`${r.sys||''}/${r.dia||''}`:''],['맥박수','회/분',r.pulse],['체온','℃',r.temp],['산소포화도','%',r.spo2],['혈당','mg/dl',r.sugar]].forEach(([a,u,v],i)=>{t(a,192,Y[i],13);t(u,394,Y[i],12,0,'#111','right');one(v,346,Y[i],64,'right',15)});
+  t('통증 (NRS)',420,169,13);pen([r.pain!==''&&r.pain!=null?r.pain+'점':'',r.painNote].filter(Boolean).join(' '),500,152,242,33,'통증');
+  t('수면',420,204,13);pen(r.sleep,456,187,286,34,'수면');t('영양(식욕+체중변화)',420,240,13);pen(r.nutri,556,223,186,34,'영양');t('배변 / 배뇨',420,275,13);pen(r.excre,500,259,242,31,'배변 / 배뇨');
+  [['공복',421],['식후',482],['간식 후',543]].forEach(([s,x])=>{box(r.sugarT===s,x,311);t(s,x+19,311,13)});
+  [193,329,505].forEach((x,i)=>{box(r[MED[i][0]],x,350);t(MED[i][1],x+19,350,13)});
+  [['cog','인지 기능',193,452],['mood','정서 상태',462,736]].forEach(([k,l,x,e])=>{box(r[k],x,388);t(l,x+19,388,13);t('(양호/기타',x+80,388,12.5,0);t(')',e,388,12.5,0);
+    if(r[k]){g.font=`400 12.5px ${F}`;const q=g.measureText('(').width,a=g.measureText('양호').width,m=g.measureText('양호/').width,x0=x+80+q+(r[k]==='양호'?0:m);g.strokeStyle=PEN;g.lineWidth=1.5;g.beginPath();g.ellipse(x0+a/2,388,a/2+4,10,0,0,7);g.stroke()}
+    if(r[k]==='기타')pen(r[k+'Note'],x+146,369,e-x-150,37,l,13)});
+  pen(r.cc,192,418,545,128,'주호소',15);
+  // 간호 관리
+  g.fillStyle='#f1f1f1';g.fillRect(50,582,699,36);t('간호 관리 및 처치, 교육',72,600,16);
+  [618,654,796,868,1010].forEach(y=>ln(50,y,749,y));[689,725,761,832,903,939,975].forEach(y=>ln(177,y,749,y));
+  g.strokeStyle='#111';g.lineWidth=1.6;g.strokeRect(50,582,699,503);ln(177,618,177,1085);
+  t('통증 관리',65,637);t('순환,',65,715);t('근골격계 관리',65,739);t('욕창 관리',65,833);t('처치 관리',65,941);t('비고',65,1050);
+  const lab=Object.fromEntries(ALL);[['c1',193,637],['c2',313,637],['c3',492,637],['c4',193,673],['c5',193,709],['c6',365,709],['c7',507,709],['c8',193,745],['c9',193,780],['c10',193,816],['c13',193,923],['c14',193,959],['c15',351,959],['c16',193,995]].forEach(([k,x,y])=>{box(r[k],x,y);t(lab[k],x+21,y,14,0)});
+  box(r.c11,193,852);t('욕창 간호 ( 위치',214,852,14,0);t('/ 크기',407,852,14,0);t('/ 단계',552,852,14,0);t(')',727,852,14,0);
+  if(r.c11){pen(r.soreSite,325,834,78,33,'욕창 위치',13);pen(r.soreSize,452,834,96,33,'욕창 크기',13);pen(r.soreStage,598,834,125,33,'욕창 단계',13)}
+  box(r.c12,193,888);t('상처 소독 (상태:',214,888,14,0);t(')',725,888,14,0);if(r.c12)pen(r.wound,328,870,392,32,'상처 상태');
+  pen(r.note2,192,1018,545,62,'비고');
+  const nu=r.nurse||me.name;if(nu)t('담당 간호사: '+nu,749,1108,13,0,'#111','right');
+  const out=[c];if(more.length){let[c2,g2]=canvas(),y=130;const hd=()=>{g2.font=`700 18px ${F}`;g2.fillStyle='#111';g2.fillText(`일일 간호 기록지 (이어서)   ${name}   ${r.date}`,60,76)};hd();out.push(c2);
+    const step=(s,b)=>{if(y>1100){[c2,g2]=canvas();hd();out.push(c2);y=130}g2.font=`${b?700:400} 14px ${F}`;g2.fillStyle=b?'#111':PEN;g2.fillText(s,60,y);y+=21};
+    more.forEach(([l,s])=>{step(l,1);g2.font=`400 14px ${F}`;wrap(g2,s,700).forEach(q=>step(q));y+=16})}
+  return out}
+function drawCover(list,cv){let[c,g]=canvas(),y=0;const out=[c],t=(s,x,y,z=14,b=0,al='left')=>{g.font=`${b?700:400} ${z}px ${F}`;g.fillStyle='#111';g.textAlign=al;g.fillText(s,x,y)};
+  t('방문간호 기록 보고',67,90,24,1);t(`담당 간호사: ${me.name||''}`,67,135,15);t(`기간: ${cv.from} ~ ${cv.to}`,67,160,15);t(`작성일: ${today()}`,67,185,15);t(`대상자 ${cv.groups.length}명, 기록 ${list.length}건`,67,210,15);
+  y=250;g.fillStyle='#f1f1f1';g.fillRect(50,y-18,727,36);t('대상자',67,y,14,1);t('횟수',250,y,14,1);t('방문 날짜',310,y,14,1);y+=18;
+  cv.groups.forEach(([n,rs])=>{g.font=`400 14px ${F}`;const L=wrap(g,rs.map(r=>kd(r.date)).join(', '),450),N=wrap(g,n,170),h=Math.max(L.length,N.length)*21+15;if(y+h>1120){[c,g]=canvas();out.push(c);y=60}
+    g.strokeStyle='#111';g.lineWidth=1;g.beginPath();g.moveTo(50,y);g.lineTo(777,y);g.stroke();N.forEach((l,i)=>t(l,67,y+19+i*21));t(rs.length+'회',250,y+19);L.forEach((l,i)=>t(l,310,y+19+i*21));y+=h});
+  g.beginPath();g.moveTo(50,y);g.lineTo(777,y);g.stroke();return out}
+async function pdf(list,name,cv){const nm=r=>typeof name==='string'?name:name(r);
+  const all=['일일 간호 기록지 성함 날짜 이어서 뒷장…방문보고담당간호사기간작성일대상자명건횟수월화수목금토일',me.name,...list.map(r=>asText(r,nm(r))+(r.nurse||'')),document.title,CARE.flat(9).join(''),MED.flat().join(''),'기초건강관리사정혈압맥박수체온산소포화도통증수면영양식욕체중변화배변배뇨공복식후간식투약정서인지기능상태양호기타주호소간호처치교육순환근골격계욕창위치크기단계상처소독비고회분점','0123456789-/().,:%℃'].join('');
+  try{await Promise.race([Promise.all([400,700].map(w=>document.fonts.load(`${w} 16px "Gowun Batang"`,all))),new Promise(r=>setTimeout(r,8000))])}catch{}
+  const en=new TextEncoder,parts=[],off=[];let len=0;const put=x=>{const b=typeof x==='string'?en.encode(x):x;parts.push(b);len+=b.length};
+  const imgs=[];const add=async c=>{const b=await new Promise(q=>c.toBlob(q,'image/jpeg',.88));imgs.push(new Uint8Array(await b.arrayBuffer()));c.width=c.height=0};
+  if(cv)for(const c of drawCover(list,cv))await add(c);for(const r of list)for(const c of drawSheet(r,nm(r)))await add(c);
+  const obj=(n,f)=>{off[n]=len;put(n+' 0 obj\n');f();put('\nendobj\n')};put('%PDF-1.4\n');
+  obj(1,()=>put('<</Type/Catalog/Pages 2 0 R>>'));obj(2,()=>put(`<</Type/Pages/Count ${imgs.length}/Kids[${imgs.map((_,i)=>3+i*3+' 0 R').join(' ')}]>>`));
+  imgs.forEach((b,i)=>{const n=3+i*3,s='q 595 0 0 842 0 0 cm /I Do Q';obj(n,()=>put(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I ${n+1} 0 R>>>>/Contents ${n+2} 0 R>>`));
+    obj(n+1,()=>{put(`<</Type/XObject/Subtype/Image/Width 1654/Height 2340/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${b.length}>>stream\n`);put(b);put('\nendstream')});obj(n+2,()=>put(`<</Length ${s.length}>>stream\n${s}\nendstream`))});
+  const x=len;put(`xref\n0 ${off.length}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer<</Size ${off.length}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(parts,{type:'application/pdf'})}
+async function save(filename,make){
+  if(!dl){toast('이 화면에서는 파일을 받을 수 없습니다. 브라우저에서 claude.ai로 열어 주세요.');return}
+  toast('파일을 만드는 중입니다');try{await dl.save({filename:filename.replace(/[^\p{L}\p{N} ._-]/gu,''),data:await make()});toast('파일을 저장했습니다');return true}
+  catch(e){toast(e?.code==='declined'?'저장을 취소했습니다':e?.code==='host_unavailable'?'이 앱에서는 파일을 받을 수 없습니다. 브라우저에서 claude.ai로 열어 주세요.':'파일을 저장하지 못했습니다. 다시 눌러 주세요.')}}
+function csv(p){const C=[['date','날짜'],['sys','수축기'],['dia','이완기'],['pulse','맥박수'],['temp','체온'],['spo2','산소포화도'],['sugar','혈당'],['sugarT','혈당 시점'],['pain','통증 NRS'],['painNote','통증 내용'],...TXT,...MED,['cog','인지 기능'],['cogNote','인지 기타'],['mood','정서 상태'],['moodNote','정서 기타'],['cc','주호소'],...ALL,['soreSite','욕창 위치'],['soreSize','욕창 크기'],['soreStage','욕창 단계'],['wound','상처 상태'],['note2','비고']];
+  const q=v=>{v=v===true?'O':v===false||v==null?'':String(v);if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};return'\ufeff'+[C.map(c=>q(c[1])),...[...recs[p.id]].reverse().map(r=>C.map(c=>q(r[c[0]])))].map(r=>r.join(',')).join('\r\n')}
+
+/* 대화상자 */
+const dlg=$('#dlg');let pf=null;
+function ask(title,body,label,fn){pf=null;dlg.innerHTML=`<h2>${E(title)}</h2><p>${E(body)}</p><div class="row"><button class="bad" id="yes">${E(label)}</button><button id="no">취소</button></div>`;dlg.showModal();$('#no').onclick=()=>dlg.close();$('#yes').onclick=async()=>{$('#yes').disabled=true;try{await fn()}catch{toast('처리하지 못했습니다. 연결을 확인해 주세요.')}dlg.close()}}
+function form(p){pf={days:[],...JSON.parse(JSON.stringify(p||{}))};
+  dlg.innerHTML=`<h2>${pf.id?'대상자 정보':'대상자 추가'}</h2><label for="fn">성함 또는 호칭</label><input id="fn" value="${E(pf.name)}" autocomplete="off"><label>방문 요일</label><div class="days">${[1,2,3,4,5,6,0].map(d=>`<button type="button" data-d="${d}">${DAYS[d]}</button>`).join('')}</div><label for="ft">방문 시각</label><input type="time" id="ft" value="${E(pf.time)}"><label for="fm">일정 메모</label><input id="fm" value="${E(pf.memo)}" placeholder="예: 격주, 1시간"><label for="fi">늘 확인할 내용</label><textarea id="fi" placeholder="알레르기, 복용약, 주의사항 등">${E(pf.info)}</textarea>
+  <div class="row"><button class="go" id="fs">저장</button><button id="fc">취소</button>${pf.id?`<button class="txt" id="fe">${pf.ended?'다시 방문 중으로':'방문 종료로 옮기기'}</button>${pf.ended?'<button class="bad" id="fd">완전 삭제</button>':''}`:''}</div>`;
+  const pd=()=>dlg.querySelectorAll('[data-d]').forEach(b=>{const o=pf.days.includes(+b.dataset.d);b.className=o?'go':'';b.setAttribute('aria-pressed',o)});pd();if(!dlg.open)dlg.showModal();
+  dlg.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const d=+b.dataset.d;pf.days=pf.days.includes(d)?pf.days.filter(x=>x!==d):[...pf.days,d].sort((a,b)=>(a||7)-(b||7));pd()});
+  [['fn','name'],['ft','time'],['fm','memo'],['fi','info']].forEach(([i,k])=>$('#'+i).oninput=e=>pf[k]=e.target.value);
+  const store=async()=>{if(!db){toast('아직 연결되지 않았습니다');return}if(!pf.name?.trim()){toast('성함 또는 호칭을 적어 주세요');$('#fn').focus();return}const{id=uid(),...d}=pf;d.updated=Date.now();d.name=d.name.trim();$('#fs').disabled=true;try{await db.doc('patients/'+id).set(d);dlg.close()}catch{toast('저장하지 못했습니다. 다시 눌러 주세요.');$('#fs').disabled=false}};
+  $('#fs').onclick=store;$('#fc').onclick=()=>dlg.close();if($('#fe'))$('#fe').onclick=()=>{pf.ended=!pf.ended;store()};
+  if($('#fd'))$('#fd').onclick=()=>{const q=p,n=(recs[p.id]||[]).length;if(!recOk[p.id]){toast('기록을 다 불러온 뒤 다시 눌러 주세요');return}dlg.close();ask(`${q.name} 완전 삭제`,`기록 ${n}건이 함께 지워지며 되돌릴 수 없습니다. 필요하면 먼저 CSV로 받아 두세요.`,'모두 삭제',async()=>{for(const r of[...(recs[q.id]||[])])await drop(`patients/${q.id}/records/${r.id}`);await db.doc('patients/'+q.id).delete();go('')})}}
+dlg.addEventListener('close',()=>pf=null);
+const ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+/* 팀장에게 보내기 */
+function sendForm(){pf=null;flush();const n=new Date(),mon=new Date(n);mon.setDate(n.getDate()-(n.getDay()+6)%7);const P={'오늘':[today(),today()],'이번 주':[ymd(mon),today()],'이번 달':[today().slice(0,8)+'01',today()],'지난달':[ymd(new Date(n.getFullYear(),n.getMonth()-1,1)),ymd(new Date(n.getFullYear(),n.getMonth(),0))]};
+  let off=new Set(),file=null;const A=pts.filter(p=>recs[p.id]?.length).sort((a,b)=>a.name.localeCompare(b.name));
+  dlg.innerHTML=`<h2>팀장에게 보내기</h2><label for="sn">간호사 이름</label><input id="sn" value="${E(me.name)}"><label>기간</label><div class="seg">${Object.keys(P).map(k=>`<button type="button" data-p="${k}">${k}</button>`).join('')}</div><div class="row" style="margin-top:8px;flex-wrap:nowrap"><input type="date" id="sf" aria-label="시작일"><span>~</span><input type="date" id="se" aria-label="종료일"></div><label>대상자</label><div class="pick" id="sp"></div><div id="ready" hidden></div><div class="row"><button class="go" id="sm">PDF 만들기</button><button id="sc">닫기</button></div>`;
+  const pick=p=>recs[p.id].filter(r=>r.date>=$('#sf').value&&r.date<=$('#se').value).reverse(),
+  groups=()=>A.filter(p=>!off.has(p.id)).map(p=>[p.name,pick(p)]).filter(g=>g[1].length),
+  paint=()=>{file=null;$('#ready').hidden=true;$('#sm').hidden=false;dlg.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',P[b.dataset.p][0]===$('#sf').value&&P[b.dataset.p][1]===$('#se').value));
+    $('#sp').innerHTML=A.map(p=>`<label class="ck"><input type="checkbox" data-s="${E(p.id)}" ${off.has(p.id)?'':'checked'}><span>${E(p.name)} <span class="mute">${pick(p).length}건</span></span></label>`).join('');const c=groups().reduce((a,g)=>a+g[1].length,0);$('#sm').disabled=!c;$('#sm').textContent=c?`기록 ${c}건 PDF 만들기`:'이 기간에 기록이 없습니다'};
+  const per=k=>{[$('#sf').value,$('#se').value]=P[k];paint()};per('이번 주');if(!dlg.open)dlg.showModal();
+  dlg.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>per(b.dataset.p));$('#sf').onchange=$('#se').onchange=paint;$('#sp').onchange=e=>{const i=e.target.dataset.s;off.has(i)?off.delete(i):off.add(i);paint()};$('#sc').onclick=()=>dlg.close();$('#sn').oninput=()=>{file=null;$('#ready').hidden=true;$('#sm').hidden=false};
+  $('#sm').onclick=async()=>{const nm=$('#sn').value.trim();if(!nm){toast('간호사 이름을 적어 주세요');$('#sn').focus();return}
+    if(nm!==me.name){me={...me,name:nm};db.doc('settings/me').set(me).catch(()=>{})}
+    const g=groups(),own=new Map(),list=[];g.forEach(([n,rs])=>rs.forEach(r=>{own.set(r,n);list.push(r)}));const cv={from:$('#sf').value,to:$('#se').value,groups:g};
+    const fields=dlg.querySelectorAll('input,button');fields.forEach(x=>x.disabled=true);$('#sm').textContent='만드는 중';
+    try{file=await pdf(list,r=>own.get(r),cv)}catch{toast('PDF를 만들지 못했습니다. 기간을 줄여 다시 해 주세요.')}
+    fields.forEach(x=>x.disabled=false);if(!file){paint();return}
+    const fn=`간호기록 ${nm} ${cv.from}_${cv.to}.pdf`,fo=new File([file],fn,{type:'application/pdf'});let can=false;try{can=local&&!!navigator.canShare?.({files:[fo]})}catch{}
+    $('#sm').hidden=true;$('#ready').hidden=false;$('#ready').innerHTML=`<b>PDF가 준비됐습니다</b> <span class="mute">기록 ${list.length}건, 표지 포함</span><div class="row">${can?'<button class="go" id="sh">카톡·메일로 보내기</button>':''}<button id="sv" ${can?'':'class="go"'}>파일로 저장</button></div>${can?'':'<p class="mute" style="margin:8px 0 0">저장한 파일을 카톡이나 메일에 첨부해 보내세요.</p>'}`;$('#ready').scrollIntoView({block:'nearest'});
+    if(can)$('#sh').onclick=()=>navigator.share({files:[fo],title:fn}).catch(e=>{if(e.name!=='AbortError')toast('보내기 창을 열지 못했습니다. 파일로 저장해 첨부해 주세요.')});
+    $('#sv').onclick=()=>save(fn,async()=>fo)}}
+/* 설정, 백업 */
+function setForm(first){pf=null;dlg.innerHTML=`<h2>${first?'처음 오셨네요':'설정'}</h2>${first&&iosTip?`<p class="memo">${iosTip}</p>`:''}<label for="mn">간호사 이름</label><input id="mn" value="${E(me.name)}" autocomplete="name"><p class="mute">보내는 PDF와 기록지 아래에 적힙니다.</p><div class="row"><button class="go" id="ms">저장</button>${first?'':'<button id="mc">닫기</button>'}</div>
+  <label style="margin-top:26px">백업과 기기 옮기기</label><p class="mute" style="margin:4px 0 0">${local?'기록은 이 기기의 이 브라우저에만 있습니다. 백업 파일을 다른 기기에서 불러오면 합쳐집니다.':'기록은 로그인한 계정에 저장됩니다. 백업 파일로 따로 보관할 수 있습니다.'}${me.backup?` 마지막 백업 ${E(kd(me.backup))}`:''}</p><div class="row" style="margin-top:10px">${first?'':'<button id="mb">백업 파일 저장</button>'}<button id="mr">백업 불러오기</button><input type="file" id="mf" accept=".json,application/json" hidden></div>`;if(!dlg.open)dlg.showModal();
+  if($('#mc'))$('#mc').onclick=()=>dlg.close();$('#ms').onclick=async()=>{const v=$('#mn').value.trim();if(!v){toast('이름을 적어 주세요');return}me={...me,name:v};try{await db.doc('settings/me').set(me);dlg.close();refresh()}catch{toast('저장하지 못했습니다')}};
+  if($('#mb'))$('#mb').onclick=async()=>{if(!pts.every(p=>recOk[p.id])){toast('기록을 다 불러온 뒤 다시 눌러 주세요');return}const ok=await save(`간호기록 백업 ${me.name||''} ${today()}.json`,async()=>new Blob([JSON.stringify({app:'visit-nursing',v:1,name:me.name||'',patients:pts,records:recs})],{type:'application/json'}));if(ok){me={...me,backup:today()};db.doc('settings/me').set(me).catch(()=>{});remind()}};
+  $('#mr').onclick=()=>$('#mf').click();$('#mf').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;let j;try{j=JSON.parse(await fl.text());if(j.app!=='visit-nursing'||!Array.isArray(j.patients))throw 0}catch{toast('이 기록장의 백업 파일이 아닙니다');return}
+    const good=x=>/^[A-Za-z0-9]{1,60}$/.test(x);let n=0;toast('불러오는 중입니다');try{for(const q of j.patients){if(!good(q?.id)||typeof q.name!=='string')continue;const{id,...d}=q,o=pts.find(p=>p.id===id);if(!o||(d.updated||0)>(o.updated||0))await db.doc('patients/'+id).set(d);
+      const have=new Map((recs[id]||[]).map(r=>[r.id,r.updated||0]));for(const r of j.records?.[id]||[]){if(!good(r?.id)||!/^\d{4}-\d\d-\d\d$/.test(r.date))continue;const{id:ri,...v}=r;if(!have.has(ri)||(v.updated||0)>have.get(ri)){await db.doc(`patients/${id}/records/${ri}`).set(v);n++}}}
+      if(!me.name&&j.name){me={...me,name:String(j.name)};await db.doc('settings/me').set(me)}dlg.close();refresh();toast(`기록 ${n}건을 불러왔습니다`)}catch{toast(`${n}건까지 불러오고 멈췄습니다. 다시 눌러 주세요.`)}}}
+function remind(){if(!local)return;const n=Object.values(recs).flat();if(!n.length)return note('');const base=me.backup||n.map(r=>r.date).sort()[0],d=Math.floor((dt(today())-dt(base))/864e5);note(d>=7?`백업한 지 ${d}일이 지났습니다. 설정에서 백업 파일을 저장해 주세요.`:'')}
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,id=b.dataset.id,pid=location.hash.slice(1).split('-')[1],p=pts.find(x=>x.id===pid);
+  if(cur&&b.dataset.seg){const k=b.dataset.seg,v=cur.r[k]===b.dataset.v?'':b.dataset.v;edit(k,v);document.querySelectorAll(`[data-seg=${k}]`).forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v));const n=(k==='cog'||k==='mood')&&$('#'+k+'Note');if(n){n.hidden=v!=='기타';if(v==='기타')n.focus()}return}
+  if(cur&&b.dataset.put){const i=$('#'+b.dataset.put),L=i.value.split(',').map(s=>s.trim()).filter(Boolean),v=b.dataset.v;i.value=(L.includes(v)?L.filter(x=>x!==v):[...L,v]).join(', ');edit(i.id,i.value);return}
+  if(b.id==='copyPrev'){ALL.forEach(([k])=>{if(cur.prev[k]){edit(k,true);$('#'+k).checked=true;const s=document.querySelector(`[data-for=${k}]`);if(s)s.hidden=false}});['soreSite','soreSize','soreStage','wound'].forEach(k=>{if(cur.prev[k]&&!cur.r[k]){edit(k,cur.prev[k]);$('#'+k).value=cur.prev[k]}});toast('불러왔습니다. 오늘 한 것만 남겨 주세요.');return}
+  if(b.id==='bdone'||a==='back')return go('p-'+pid);
+  if(b.id==='bpdf'){const r={...cur.r};return save(`일일 간호 기록지 ${p?.name||''} ${r.date}.pdf`,()=>pdf([r],p?.name||''))}
+  if(b.id==='bcopy'){navigator.clipboard.writeText(asText(cur.r,p?.name||'')).then(()=>toast('기록을 글로 복사했습니다'),()=>toast('복사하지 못했습니다'));return}
+  if(a==='home')go('');if(a==='pt')go('p-'+id);if(a==='rec')go(`r-${pid}-${id}`);if(a==='add')form();if(a==='set')setForm();if(a==='send')sendForm();if(a==='edit')form(p);if(a==='end'){showEnd=!showEnd;home()}
+  if(a==='met'){metric=id;document.querySelectorAll('[data-a=met]').forEach(x=>x.setAttribute('aria-pressed',x===b));chart(recs[pid]||[])}
+  if(a==='new'){const t=(recs[id]||[]).find(r=>r.date===today());const n=t?t.id:uid();if(!t)fresh.add(n);go(`r-${id}-${n}`)}
+  if(a==='mpdf'){const L=(recs[pid]||[]).filter(r=>r.date.startsWith(id)).reverse();save(`일일 간호 기록지 ${p.name} ${id}.pdf`,()=>pdf(L,p.name))}
+  if(a==='csv')save(`간호 기록 ${p.name}.csv`,async()=>csv(p));
+  if(a==='delrec'){const c=cur;ask('이 기록을 삭제할까요?',`${c.r.date} 기록이 지워지며 되돌릴 수 없습니다.`,'삭제',async()=>{await drop(c.path);if(recs[c.pid])recs[c.pid]=recs[c.pid].filter(r=>r.id!==c.rid);fresh.delete(c.rid);go('p-'+c.pid)})}});
+addEventListener('hashchange',route);
+let rw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==rw){rw=innerWidth;const k=location.hash.slice(1).split('-');if(k[0]==='p')chart(recs[k[1]]||[])}});
+
+/* claude.ai 밖(웹 주소, 파일)에서 열면 이 기기의 브라우저에 저장 */
+async function localDb(){
+  const I=await new Promise((ok,no)=>{const q=indexedDB.open('visit-nursing',1);q.onupgradeneeded=()=>q.result.createObjectStore('docs');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+  const tx=(m,f)=>new Promise((ok,no)=>{const t=I.transaction('docs',m),q=f(t.objectStore('docs'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)});
+  const subs=[],list=async c=>{const R=IDBKeyRange.bound(c+'/',c+'/\uffff'),[k,v]=await Promise.all([tx('readonly',s=>s.getAllKeys(R)),tx('readonly',s=>s.getAll(R))]);return{docs:k.map((p,i)=>({id:p.slice(c.length+1),data:()=>v[i]})).filter(d=>!d.id.includes('/')),metadata:{fromCache:false}}};
+  const fire=async p=>{const c=p.slice(0,p.lastIndexOf('/'));for(const s of subs)if(s[0]===c)s[1](await list(c))};
+  const ch='BroadcastChannel'in window?new BroadcastChannel('visit-nursing'):null;if(ch)ch.onmessage=e=>fire(String(e.data));
+  navigator.storage?.persist?.().catch(()=>{});
+  return{doc:p=>({get:async()=>{const v=await tx('readonly',s=>s.get(p));return{exists:!!v,data:()=>v}},set:async d=>{await tx('readwrite',s=>s.put(d,p));ch?.postMessage(p);await fire(p)},delete:async()=>{await tx('readwrite',s=>s.delete(p));ch?.postMessage(p);await fire(p)}}),
+    collection:c=>({orderBy(){return this},limit(){return this},onSnapshot(f,err){subs.push([c,f]);list(c).then(f,err)}})}}
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
+const localDl={save:async({filename,data})=>{
+  if(ios){const f=data instanceof File?data:new File([data],filename,{type:{pdf:'application/pdf',csv:'text/csv',json:'application/json'}[filename.split('.').pop()]||'application/octet-stream'});let can=false;try{can=navigator.canShare?.({files:[f]})}catch{}
+    if(can)try{await navigator.share({files:[f]});return{status:'saved'}}catch(e){if(e.name==='AbortError')throw{code:'declined'}}}
+  const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data])),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return{status:'saved'}}};
+/* 시작 */
+function sub(p){if(subs[p.id])return;subs[p.id]=db.collection(`patients/${p.id}/records`).orderBy('date','desc').limit(1000).onSnapshot(s=>{
+  recs[p.id]=s.docs.map(d=>({...d.data(),id:d.id})).filter(r=>/^\d{4}-\d\d-\d\d$/.test(r.date)).sort((a,b)=>b.date.localeCompare(a.date)||(b.updated||0)-(a.updated||0));if(!s.metadata.fromCache)recOk[p.id]=true;refresh();remind()},()=>note('기록을 불러오지 못했습니다. 화면을 닫았다가 다시 열어 주세요.'))}
+async function start(){route();const h=window.claude?.hot;h?.snapshot?.(()=>({pf}));
+  const slow=setTimeout(()=>note('연결이 늦어지고 있습니다. 인터넷 상태를 확인해 주세요.'),10000);
+  local=!window.claude&&self===top;
+  if(local&&ios&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches){iosTip='아이폰: 사파리의 공유 버튼에서 "홈 화면에 추가"를 누르고, 그 아이콘으로 열어 기록하세요. 여기서 쓴 기록은 아이콘 쪽으로 옮겨지지 않습니다.';note('')}
+  if(local&&/KAKAOTALK/i.test(navigator.userAgent)){clearTimeout(slow);$('#app').innerHTML=`<div class="empty"><h2>브라우저에서 열어 주세요</h2><p>카카오톡 안에서 쓰면 기록이 남지 않을 수 있습니다.</p><p><a href="kakaotalk://web/openExternal?url=${encodeURIComponent(location.href.split('#')[0])}" style="color:var(--pen);font-weight:600">크롬·사파리로 열기</a></p></div>`;return}
+  try{if(local){db=await localDb();dl=localDl}else db=await window.claude?.use('db')}catch{}
+  if(!db){clearTimeout(slow);note(local?'이 브라우저에서는 저장할 수 없습니다. 비공개(시크릿) 창이면 일반 창으로 열어 주세요.':window.claude?'저장소에 연결할 수 없습니다. Claude에 로그인한 상태로 열어 주세요.':'미리보기에서는 쓸 수 없습니다. 인터넷 주소에 올린 뒤 열어 주세요.');$('#app').innerHTML='';return}
+  if(!local)window.claude.use('downloads').then(d=>dl=d,()=>{});
+  try{const m=await db.doc('settings/me').get();if(m.exists)me={...m.data()}}catch{}
+  if(local&&!me.name)setForm(true);
+  try{for(const k of Object.keys(localStorage).filter(k=>k.startsWith('vn:patients/'))){const path=k.slice(3),d=LS.get(path);if(!d)continue;db.doc(path).get().then(s=>{if(s.exists&&(s.data().updated||0)>=(d.updated||0))LS.del(path);else if(!pend[path])queue(path,d,0)}).catch(()=>{if(!pend[path])queue(path,d,0)})}}catch{}
+  db.collection('patients').onSnapshot(s=>{pts=s.docs.map(d=>({...d.data(),id:d.id}));if(!s.metadata.fromCache){ptsOk=true;clearTimeout(slow);note('')}pts.forEach(sub);refresh()},()=>{clearTimeout(slow);note('대상자 목록을 불러오지 못했습니다. 화면을 닫았다가 다시 열어 주세요.')})}
+const hot=window.claude?.hot;if(hot?.ready)hot.ready(d=>{start();if(d?.pf)form(d.pf)});else start();
+}
+</script><script>navigator.serviceWorker?.register('sw.js').catch(()=>{})</script></body></html>
